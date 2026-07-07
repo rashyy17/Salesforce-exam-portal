@@ -1,0 +1,11 @@
+# Salesforce CLI auth & local config — NEVER commit
+.sf/
+.sfdx/
+.localdevserver/
+
+# Dependencies & logs
+node_modules/
+*.log
+
+# OS / editor
+.DS_Store

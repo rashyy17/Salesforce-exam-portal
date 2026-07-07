@@ -1,0 +1,33 @@
+<template>
+    <div class="slds-card slds-p-around_medium">
+        <template lwc:if={isRegistered}>
+            <h1 class="slds-text-color_success">Registration Successful!</h1>
+            <p>You can now start your exam.</p>
+        </template>
+        <template lwc:else>
+            <h1>Exam Registration</h1>
+            <lightning-input
+                label="First Name"
+                value={firstName}
+                onchange={handleFirstNameChange}>
+            </lightning-input>
+            <lightning-input
+                label="Last Name"
+                value={lastName}
+                onchange={handleLastNameChange}>
+            </lightning-input>
+            <lightning-input
+                label="Email"
+                type="email"
+                value={email}
+                onchange={handleEmailChange}>
+            </lightning-input>
+            <lightning-button
+                label="Register"
+                onclick={handleRegister}
+                variant="brand"
+                class="slds-m-top_medium">
+            </lightning-button>
+        </template>
+    </div>
+</template>

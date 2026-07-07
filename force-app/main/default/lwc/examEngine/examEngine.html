@@ -1,0 +1,78 @@
+<template>
+    <div class="slds-card slds-p-around_medium">
+        <template lwc:if={examFinished}>
+            <div class="slds-text-align_center">
+                <template lwc:if={isPassed}>
+                    <h1 class="slds-text-color_success">PASSED</h1>
+                </template>
+                <template lwc:else>
+                    <h1 class="slds-text-color_error">FAILED</h1>
+                </template>
+                <p class="slds-text-heading_large">Your Score: {finalScore}%</p>
+                <p>Passing threshold: 65%</p>
+            </div>
+        </template>
+
+        <template lwc:else>
+            <template lwc:if={hasQuestions}>
+                <p>Time Remaining: {timerDisplay}</p>
+                <h1>{currentQuestion.Question_Text__c}</h1>
+                <p>Question {currentIndexDisplay} of {totalQuestions}</p>
+
+                 <template for:each={currentAnswers} for:item="answer">
+    <div key={answer.Id} class="slds-p-around_x-small">
+        <template lwc:if={isSingleChoice}>
+            <lightning-input
+                type="radio"
+                name="answerGroup"
+                label={answer.Answer_Text__c}
+                value={answer.Id}
+                data-id={answer.Id}
+                checked={answer.checked}
+                onchange={handleAnswerChange}>
+            </lightning-input>
+        </template>
+        <template lwc:else>
+            <lightning-input
+                type="checkbox"
+                label={answer.Answer_Text__c}
+                value={answer.Id}
+                data-id={answer.Id}
+                checked={answer.checked}
+                onchange={handleAnswerChange}>
+            </lightning-input>
+        </template>
+    </div>
+</template>
+                <template lwc:if={showUnansweredWarning}>
+    <p class="slds-text-color_error slds-m-top_x-small">
+        You have {unansweredCount} unanswered question(s). Click Submit again to confirm.
+    </p>
+</template>
+                <div class="slds-m-top_medium">
+                    <lightning-button
+                        label="Previous"
+                        onclick={handlePrevious}
+                        disabled={isFirstQuestion}>
+                    </lightning-button>
+                    <lightning-button
+                        label="Next"
+                        onclick={handleNext}
+                        disabled={isLastQuestion}
+                        class="slds-m-left_small">
+                    </lightning-button>
+                    <lightning-button
+                        label="Submit"
+                        onclick={handleSubmit}
+                        variant="brand"
+                        class="slds-m-left_small">
+                    </lightning-button>
+                </div>
+            </template>
+
+            <template lwc:else>
+                <p>Loading exam questions...</p>
+            </template>
+        </template>
+    </div>
+</template>

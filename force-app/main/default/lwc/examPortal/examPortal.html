@@ -1,0 +1,16 @@
+<template>
+    <div class="slds-card slds-p-around_medium">
+        <template lwc:if={isRegistered}>
+            <c-exam-engine
+                contact-id={contactId}
+                exam-config-id={examConfigId}
+                onregistered={handleRegistered}>
+            </c-exam-engine>
+        </template>
+        <template lwc:else>
+            <c-exam-registration
+                onregistered={handleRegistered}>
+            </c-exam-registration>
+        </template>
+    </div>
+</template>

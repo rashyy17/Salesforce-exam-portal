@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SharingRules xmlns="http://soap.sforce.com/2006/04/metadata">
+    <sharingGuestRules>
+        <fullName>Guest_Read_Exam_Registrants</fullName>
+        <accessLevel>Read</accessLevel>
+        <label>Guest Read Exam Registrants</label>
+        <sharedTo>
+            <guestUser>Exam_Portal</guestUser>
+        </sharedTo>
+        <criteriaItems>
+            <field>Exam_Registrant__c</field>
+            <operation>equals</operation>
+            <value>True</value>
+        </criteriaItems>
+        <includeHVUOwnedRecords>false</includeHVUOwnedRecords>
+    </sharingGuestRules>
+</SharingRules>
