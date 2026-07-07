@@ -1,58 +1,74 @@
-# Salesforce DX Project
+# Salesforce Exam Portal
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+A public, self-service online examination portal built on Salesforce Experience Cloud.
+Unauthenticated visitors register, take a randomized, timed multiple-choice exam, and
+receive an instant pass/fail score. Every attempt and response is recorded in Salesforce
+for trainers.
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+Built as a capstone project for MTX IT Consulting Services.
 
-## Prerequisites
+## Architecture
 
-Before you start, make sure you have:
+- **Front end** — Lightning Web Components on a public Experience Cloud (LWR) site:
+  - `examPortal` — container; shows registration, then the exam engine
+  - `examRegistration` — captures name/email, creates a Contact
+  - `examEngine` — loads questions, runs the timer, tracks/restores answers, submits
+- **Server** — Apex:
+  - `ExamController` — config/question retrieval, Contact creation, grading, event publishing
+  - `ExamSubmissionTrigger` — persists Exam Attempt + Responses in a trusted system context
+- **Integration** — `Exam_Submission__e` platform event carries the graded result from the
+  guest transaction to the trigger.
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+### Why the Platform Event?
 
-## Project Structure
+Salesforce's Secure Guest User Record Access model blocks a guest user from writing records
+that reference other records (an Exam Attempt's Contact lookup fails with
+`INSUFFICIENT_ACCESS_ON_CROSS_REFERENCE_ENTITY`). Rather than widening guest access, the
+privileged writes are delegated to a platform event trigger that runs as the **Automated
+Process** system user. The guest transaction only grades and publishes; the score returns
+synchronously while record persistence happens asynchronously in a trusted context.
 
-Your DX project follows this structure:
+## Data model
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+| Object | Purpose | Key relationships |
+|--------|---------|-------------------|
+| `Exam_Config__c` | Defines an exam (duration, question count) | — |
+| `Question__c` | A quiz question (Single/Multiple) | parent of Answer |
+| `Answer__c` | An answer option (`Is_Correct__c`) | master-detail → Question |
+| `Exam_Attempt__c` | One sitting of an exam | lookups → Contact, Exam_Config |
+| `Response__c` | A student's answer to one question | master-detail → Attempt; lookup → Question |
+| `Contact` | The registrant | referenced by Attempt |
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+## Deploy to a new org
 
-## Get Started
+Source-controlled metadata:
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+```bash
+sf project deploy start --source-dir force-app
+```
 
-## Common Salesforce CLI Commands
+### Manual setup NOT captured in metadata
 
-Here are common CLI commands that you'll use the most:
+These must be configured by hand after deploying (org-level config or Experience Cloud
+settings that don't fully serialize to source):
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+1. **Create the Experience Cloud (LWR) site** and place the `examPortal` component on its page.
+2. **Contact org-wide default → Private** (Setup → Sharing Settings). Required for the
+   Contact guest sharing rule to be creatable. *(Note: only needed for the earlier
+   direct-access approach; the final platform-event design does not depend on it.)*
+3. **Guest profile permissions** (Public Access Settings):
+   - Object: Create on Contact; Read on Question, Exam_Config, Exam_Attempt, Response
+   - Create on the `Exam_Submission__e` platform event (off by default for all profiles)
+   - Field-level security: edit access to Contact `Email`, `Name`, `Exam_Registrant__c`
+   - Apex class access: `ExamController`
+4. **Guest sharing rules** for Question and Exam_Config (grant guest Read).
+5. **Set the exam** — in Experience Builder, select `examPortal` and set the
+   **Exam Config ID** property to a valid `Exam_Config__c` record Id, then **Publish** the site.
+6. **Seed data** — create Exam_Config, Question, and Answer records (a sample Apex seed
+   script can be run via Developer Console → Execute Anonymous).
 
-## Use Agentforce Vibes to Build Lightning Apps
+## Notes
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
-
-## Additional Resources
-
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
-
+- Grading is server-side; the answer key (`Is_Correct__c`) is never sent to the browser.
+- Score is computed out of the total questions delivered (unanswered = incorrect).
+- Multiple-choice grading requires the exact correct set (all correct, nothing extra).
